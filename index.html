@@ -1,0 +1,1508 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>听见自己</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#040810;
+  --surface:rgba(255,255,255,0.04);
+  --surface2:rgba(255,255,255,0.07);
+  --surface3:rgba(255,255,255,0.10);
+  --border:rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.15);
+  --text:#d8e8d0;
+  --text2:#7a9a82;
+  --text3:#3a5a42;
+  --gold:#c8a84a;
+  --gold-dim:rgba(200,168,74,0.12);
+  --sky:#6a9ab8;
+  --sky-dim:rgba(106,154,184,0.12);
+  --moss:#4a7a52;
+  --star:#e8f0e0;
+  --radius:16px;
+  --radius-sm:10px;
+}
+body{font-family:'Noto Serif SC',serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+#starfield{position:fixed;inset:0;pointer-events:none;z-index:0;}
+
+/* ============================
+   顶部导航 Tab
+   ============================ */
+.top-nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;align-items:center;justify-content:center;
+  padding:0;
+  background:linear-gradient(to bottom,rgba(4,8,16,0.98) 0%,rgba(4,8,16,0.92) 80%,transparent 100%);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+.nav-inner{
+  display:flex;align-items:center;gap:0;
+  position:relative;
+}
+.tab-btn{
+  font-family:'Noto Serif SC',serif;
+  font-size:13px;
+  font-weight:300;
+  color:var(--text3);
+  padding:16px 24px;
+  cursor:pointer;
+  border:none;
+  background:transparent;
+  position:relative;
+  transition:color 0.3s;
+  letter-spacing:0.05em;
+  white-space:nowrap;
+}
+.tab-btn.active{color:var(--gold);}
+.tab-btn::after{
+  content:'';
+  position:absolute;
+  bottom:0;left:50%;transform:translateX(-50%);
+  width:0;height:1px;
+  background:var(--gold);
+  transition:width 0.3s;
+}
+.tab-btn.active::after{width:60%;}
+.nav-dot{
+  width:3px;height:3px;border-radius:50%;
+  background:var(--text3);opacity:0.4;
+  flex-shrink:0;
+}
+
+/* ============================
+   页面区域
+   ============================ */
+.view{display:none;position:relative;z-index:1;}
+.view.active{display:block;}
+.page{max-width:680px;margin:0 auto;padding:5.5rem 1.25rem 6rem;}
+
+/* ============================
+   听见自己 — 头部
+   ============================ */
+.listen-header{text-align:center;padding:0.5rem 0 2.5rem;}
+.brand-eyebrow{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  color:var(--text3);
+  letter-spacing:0.25em;
+  margin-bottom:14px;
+  text-transform:uppercase;
+}
+.brand-title{
+  font-size:clamp(36px,8vw,56px);
+  font-weight:300;
+  color:var(--star);
+  letter-spacing:0.08em;
+  line-height:1.1;
+  margin-bottom:10px;
+}
+.brand-title em{font-style:normal;color:var(--gold);}
+.brand-subtitle{
+  font-size:12px;
+  color:var(--text3);
+  letter-spacing:0.05em;
+  line-height:2;
+}
+.brand-subtitle em{
+  font-style:normal;
+  color:var(--text2);
+}
+.result-date{
+  font-family:'DM Mono',monospace;
+  font-size:10px;
+  color:var(--text3);
+  letter-spacing:0.12em;
+  margin-top:6px;
+}
+
+/* ============================
+   上传区
+   ============================ */
+.upload-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:1.5rem;margin-bottom:1rem;}
+.upload-drop{border:1px dashed var(--border2);border-radius:var(--radius-sm);padding:2rem 1.5rem;text-align:center;cursor:pointer;transition:all 0.2s;position:relative;}
+.upload-drop:hover,.upload-drop.drag{border-color:rgba(200,168,74,0.4);background:var(--gold-dim);}
+.upload-icon{font-size:28px;margin-bottom:10px;}
+.upload-title{font-size:13px;color:var(--text2);margin-bottom:4px;}
+.upload-sub{font-size:11px;color:var(--text3);}
+#file-input{display:none;}
+.song-preview{display:none;align-items:center;gap:14px;padding:12px 14px;background:var(--surface2);border-radius:var(--radius-sm);margin-top:12px;}
+.song-preview.show{display:flex;}
+.song-cover-placeholder{width:52px;height:52px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.song-cover{width:52px;height:52px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);object-fit:cover;flex-shrink:0;}
+.song-meta{flex:1;min-width:0;}
+.song-title-preview{font-size:14px;color:var(--star);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px;}
+.song-artist-preview{font-size:11px;color:var(--text2);}
+.song-remove{font-size:16px;color:var(--text3);cursor:pointer;padding:4px;flex-shrink:0;}
+.song-remove:hover{color:var(--text2);}
+.manual-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.manual-input{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 12px;font-size:12px;color:var(--text);font-family:'Noto Serif SC',serif;outline:none;width:100%;}
+.manual-input:focus{border-color:var(--border2);}
+.manual-input::placeholder{color:var(--text3);}
+.analyze-btn{width:100%;margin-top:14px;padding:12px;border:1px solid rgba(200,168,74,0.3);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;font-family:'Noto Serif SC',serif;background:var(--gold-dim);color:var(--gold);transition:all 0.2s;}
+.analyze-btn:hover:not(:disabled){background:rgba(200,168,74,0.2);}
+.analyze-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.status-line{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);text-align:center;margin-top:8px;min-height:16px;}
+.analyzing{display:none;text-align:center;padding:2rem 0;}
+.analyzing.show{display:block;}
+.analyze-ring{width:48px;height:48px;margin:0 auto 1rem;border:1px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin 1.5s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.analyze-text{font-size:13px;color:var(--text2);line-height:2;}
+
+/* ============================
+   结果
+   ============================ */
+.result{display:none;}
+.result.show{display:block;animation:fadeUp 0.8s ease forwards;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.song-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:10px;display:flex;align-items:center;gap:16px;}
+.result-cover{width:72px;height:72px;border-radius:10px;object-fit:cover;border:1px solid var(--border);flex-shrink:0;}
+.result-cover-ph{width:72px;height:72px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
+.song-info-block{flex:1;min-width:0;}
+.result-date-small{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:0.1em;margin-bottom:6px;}
+.result-title{font-size:17px;color:var(--star);margin-bottom:4px;line-height:1.3;}
+.result-artist{font-size:12px;color:var(--text2);}
+.result-badge{font-family:'DM Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(200,168,74,0.3);color:var(--gold);background:var(--gold-dim);margin-top:8px;display:inline-block;}
+.analysis-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:10px;}
+.card-label{font-size:10px;color:var(--text3);letter-spacing:0.15em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:12px;}
+.viz-row{display:grid;grid-template-columns:200px 1fr;gap:16px;}
+@media(max-width:500px){.viz-row{grid-template-columns:1fr;}}
+canvas.radar{display:block;width:100%;max-width:200px;margin:0 auto;}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.metric{background:var(--surface2);border-radius:var(--radius-sm);padding:10px;text-align:center;}
+.metric-val{font-family:'DM Mono',monospace;font-size:16px;font-weight:500;color:var(--gold);display:block;margin-bottom:3px;}
+.metric-label{font-size:10px;color:var(--text3);}
+.freq-bars{margin-top:12px;}
+.freq-bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.freq-bar-label{font-size:11px;color:var(--text2);width:56px;text-align:right;flex-shrink:0;}
+.freq-bar-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.freq-bar-fill{height:100%;border-radius:3px;transition:width 1s ease;}
+.freq-bar-val{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);width:30px;}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
+.tag{font-size:11px;padding:4px 12px;border-radius:20px;border:1px solid var(--border);color:var(--text2);background:var(--surface);}
+.tag.primary{border-color:rgba(200,168,74,0.35);color:var(--gold);background:var(--gold-dim);}
+.tag.sky{border-color:rgba(106,154,184,0.35);color:var(--sky);background:var(--sky-dim);}
+.insight-block{background:var(--surface);border-left:2px solid var(--gold);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:1rem 1.25rem;margin-bottom:8px;}
+.insight-block h4{font-size:12px;color:var(--gold);font-weight:400;margin-bottom:6px;}
+.insight-block p{font-size:13px;color:var(--text2);line-height:1.9;font-weight:300;}
+.insight-block.sky{border-left-color:var(--sky);}
+.insight-block.sky h4{color:var(--sky);}
+.insight-block.moss{border-left-color:var(--moss);}
+.insight-block.moss h4{color:#6aaa72;}
+.insight-label{font-size:10px;color:var(--text3);letter-spacing:0.15em;text-transform:uppercase;font-family:'DM Mono',monospace;margin-bottom:10px;}
+.rec-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;display:flex;align-items:flex-start;gap:12px;text-decoration:none;transition:border-color 0.2s;cursor:pointer;}
+.rec-card:hover{border-color:var(--border2);}
+.rec-icon{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--surface2);}
+.rec-body{flex:1;min-width:0;}
+.rec-title{font-size:12px;color:var(--star);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.rec-desc{font-size:10px;color:var(--text3);line-height:1.6;}
+.rec-tag{font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;border-radius:10px;background:var(--gold-dim);color:var(--gold);border:1px solid rgba(200,168,74,0.2);margin-left:6px;white-space:nowrap;}
+/* 操作栏：左右分组 */
+.actions-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:10px;margin-top:1.5rem;
+}
+.actions-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.actions-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.btn{padding:9px 16px;border:1px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-size:12px;font-family:'Noto Serif SC',serif;background:transparent;color:var(--text2);transition:all 0.2s;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{border-color:rgba(200,168,74,0.4);color:var(--gold);}
+.btn.primary{background:var(--gold-dim);border-color:rgba(200,168,74,0.4);color:var(--gold);}
+.btn.like.liked{background:rgba(220,80,80,0.12);border-color:rgba(220,80,80,0.3);color:#e06060;}
+.btn.generate{background:var(--sky-dim);border-color:rgba(106,154,184,0.35);color:var(--sky);}
+.btn.generate:hover{background:rgba(106,154,184,0.2);border-color:rgba(106,154,184,0.5);}
+
+/* ============================
+   迷你播放器
+   ============================ */
+.mini-player{
+  display:none;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:12px 16px;
+  margin-bottom:12px;
+  align-items:center;
+  gap:12px;
+}
+.mini-player.show{display:flex;}
+.player-play-btn{
+  width:36px;height:36px;border-radius:50%;
+  border:1px solid rgba(200,168,74,0.4);
+  background:var(--gold-dim);
+  color:var(--gold);
+  font-size:14px;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  transition:background 0.2s;
+}
+.player-play-btn:hover{background:rgba(200,168,74,0.22);}
+.player-body{flex:1;min-width:0;}
+.player-song-name{font-size:12px;color:var(--star);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px;}
+.player-progress-wrap{position:relative;height:3px;background:var(--border);border-radius:2px;cursor:pointer;}
+.player-progress-fill{height:100%;border-radius:2px;background:linear-gradient(to right,var(--gold),var(--sky));width:0%;transition:width 0.2s linear;}
+.player-time{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px;}
+
+/* ============================
+   圆形波形 — 替换横向波形
+   ============================ */
+.circular-waveform-wrap{
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:8px;
+}
+canvas.circ-wave{display:block;}
+
+/* ============================
+   遇见声音图谱 — 样式
+   ============================ */
+.cymatics-page{max-width:900px;margin:0 auto;padding:5.5rem 1.25rem 6rem;}
+.cymatics-header{text-align:center;margin-bottom:2.5rem;}
+.cymatics-eyebrow{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:0.25em;text-transform:uppercase;margin-bottom:10px;}
+.cymatics-title{font-size:clamp(28px,5vw,42px);font-weight:300;color:var(--star);letter-spacing:0.06em;margin-bottom:8px;line-height:1.2;}
+.cymatics-title em{font-style:normal;color:var(--gold);}
+.cymatics-sub{font-size:12px;color:var(--text3);line-height:2;max-width:480px;margin:0 auto;}
+
+/* 主对比 */
+.compare-hero{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:2rem;}
+@media(max-width:600px){.compare-hero{grid-template-columns:1fr;}}
+.hero-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.hero-header{padding:14px 16px 10px;border-bottom:1px solid var(--border);}
+.hero-hz{font-family:'DM Mono',monospace;font-size:22px;font-weight:500;}
+.hero-name{font-size:11px;color:var(--text2);margin-top:2px;}
+.hero-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;margin-top:6px;}
+canvas.chladni{display:block;width:100%;}
+
+/* 频率选择 */
+.freq-shelf{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem;}
+.fq-btn{padding:6px 14px;border:1px solid var(--border);border-radius:20px;cursor:pointer;font-size:12px;font-family:'DM Mono',monospace;background:transparent;color:var(--text2);transition:all 0.15s;white-space:nowrap;}
+.fq-btn:hover{border-color:var(--border2);color:var(--text);}
+.fq-btn.active{background:var(--gold-dim);border-color:rgba(200,168,74,0.35);color:var(--gold);}
+
+/* 自定义滑块 */
+.custom-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 16px;margin-bottom:1.5rem;}
+.custom-row label{font-size:12px;color:var(--text2);white-space:nowrap;}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:var(--border2);border-radius:2px;outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);border:none;cursor:pointer;}
+.custom-val{font-family:'DM Mono',monospace;font-size:13px;color:var(--gold);min-width:66px;text-align:right;}
+
+/* 信息面板 */
+.info-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1.5rem;}
+.info-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;}
+.info-block-cy{background:var(--surface2);border-radius:var(--radius-sm);padding:8px 12px;}
+.info-block-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;}
+.info-block-val{font-size:12px;color:var(--text);line-height:1.5;}
+.symmetry-bar{display:flex;align-items:center;gap:8px;margin-top:12px;}
+.sym-label{font-size:11px;color:var(--text3);width:80px;}
+.sym-track{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.sym-fill{height:100%;border-radius:3px;background:var(--gold);transition:width 0.5s;}
+.sym-val{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold);width:30px;text-align:right;}
+
+/* 图谱网格 */
+.grid-title-cy{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.15em;font-family:'DM Mono',monospace;margin-bottom:12px;}
+.pattern-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:2rem;}
+.pattern-cell{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;cursor:pointer;transition:border-color 0.15s;}
+.pattern-cell:hover{border-color:var(--border2);}
+.pattern-cell.selected{border-color:rgba(200,168,74,0.4);}
+.pattern-cell canvas{display:block;width:100%;}
+.pattern-cell .cell-label{padding:6px 10px;display:flex;justify-content:space-between;align-items:center;}
+.cell-hz{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);}
+.cell-name{font-size:10px;color:var(--text3);}
+
+/* 分享 Toast — 由 JS 动态插入 */
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+
+<!-- 顶部 Tab 导航 -->
+<nav class="top-nav">
+  <div class="nav-inner">
+    <button class="tab-btn active" id="tab-listen" onclick="switchTab('listen')">听见自己</button>
+    <div class="nav-dot"></div>
+    <button class="tab-btn" id="tab-cymatics" onclick="switchTab('cymatics')">遇见声音图谱</button>
+  </div>
+</nav>
+
+<!-- ============================
+     Tab 1: 听见自己
+     ============================ -->
+<div class="view active" id="view-listen">
+  <div class="page">
+
+    <header class="listen-header">
+      <p class="brand-eyebrow" id="date-line">—</p>
+      <h1 class="brand-title">听见<em>自己</em></h1>
+      <p class="brand-subtitle">上传今天最想听的那首歌<br><em>听听它在告诉你什么</em></p>
+    </header>
+
+    <!-- 上传区 -->
+    <div class="upload-card" id="upload-card">
+      <div class="upload-drop" id="upload-drop" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">🎵</div>
+        <p class="upload-title">选择今天最想听的那首歌</p>
+        <p class="upload-sub">MP3 · WAV · FLAC · M4A 等格式</p>
+        <input type="file" id="file-input" accept="audio/*,video/*,.mp4,.m4a,.flac,.aac">
+      </div>
+
+      <div class="song-preview" id="song-preview">
+        <div class="song-cover-placeholder" id="cover-ph">🎵</div>
+        <img class="song-cover" id="cover-img" src="" style="display:none;" alt="封面">
+        <div class="song-meta">
+          <div class="song-title-preview" id="preview-title">未知歌曲</div>
+          <div class="song-artist-preview" id="preview-artist">未知艺术家</div>
+        </div>
+        <span class="song-remove" onclick="removeFile()" title="移除">✕</span>
+      </div>
+
+      <div id="manual-fields" style="display:none;">
+        <div class="manual-row">
+          <input class="manual-input" id="manual-title" placeholder="歌曲名称" oninput="updatePreview()">
+          <input class="manual-input" id="manual-artist" placeholder="艺术家" oninput="updatePreview()">
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyze-btn" onclick="startAnalysis()" disabled>听见这首歌</button>
+      <p class="status-line" id="status"></p>
+    </div>
+
+    <!-- 分析中 -->
+    <div class="analyzing" id="analyzing">
+      <div class="analyze-ring"></div>
+      <p class="analyze-text" id="analyze-text">正在聆听<br>读取声音里的信息</p>
+    </div>
+
+    <!-- 结果 -->
+    <div class="result" id="result">
+
+      <!-- 迷你播放器 -->
+      <div class="mini-player" id="mini-player">
+        <button class="player-play-btn" id="play-btn" onclick="togglePlay()">▶</button>
+        <div class="player-body">
+          <div class="player-song-name" id="player-song-name">—</div>
+          <div class="player-progress-wrap" id="progress-wrap" onclick="seekAudio(event)">
+            <div class="player-progress-fill" id="progress-fill"></div>
+          </div>
+          <div class="player-time" id="player-time">0:00 / 0:00</div>
+        </div>
+      </div>
+
+      <div class="song-header">
+        <div class="result-cover-ph" id="result-cover-ph">🎵</div>
+        <img class="result-cover" id="result-cover-img" src="" style="display:none;" alt="">
+        <div class="song-info-block">
+          <p class="result-date-small" id="result-date">—</p>
+          <p class="result-title" id="result-title">—</p>
+          <p class="result-artist" id="result-artist">—</p>
+          <span class="result-badge" id="result-badge">—</span>
+        </div>
+      </div>
+
+      <!-- 频率分析 -->
+      <div class="analysis-card">
+        <p class="card-label">频率图谱</p>
+        <div class="viz-row">
+          <div><canvas class="radar" id="radar" width="200" height="200"></canvas></div>
+          <div>
+            <!-- 圆形波形 -->
+            <div class="circular-waveform-wrap">
+              <canvas class="circ-wave" id="circ-wave" width="160" height="160"></canvas>
+            </div>
+            <div class="freq-bars" id="freq-bars"></div>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span class="metric-val" id="m-bpm">—</span><span class="metric-label">节奏 BPM</span></div>
+          <div class="metric"><span class="metric-val" id="m-centroid">—</span><span class="metric-label">频率重心</span></div>
+          <div class="metric"><span class="metric-val" id="m-dynamic">—</span><span class="metric-label">动态范围</span></div>
+        </div>
+        <div class="tags" id="tags"></div>
+      </div>
+
+      <!-- 洞见 -->
+      <p class="insight-label">声音告诉你</p>
+      <div id="insights">
+        <div class="insight-block"><h4>解读中</h4><p style="color:var(--text3)">正在聆听声音里的故事…</p></div>
+      </div>
+
+      <!-- 推荐 -->
+      <p class="insight-label" style="margin-top:1.5rem;">顺应的声音</p>
+      <div id="rec-list"></div>
+
+      <div class="actions-bar">
+        <div class="actions-left">
+          <a class="btn primary" id="share-link" href="#" onclick="shareCard();return false;">↗ 分享</a>
+          <button class="btn" onclick="resetAll()">换一首</button>
+        </div>
+        <div class="actions-right">
+          <button class="btn like" id="like-btn" onclick="toggleLike()">
+            <span id="like-icon">🤍</span>
+            <span>喜欢</span>
+            <span id="like-count" style="font-family:'DM Mono',monospace;font-size:10px;opacity:0.7;"></span>
+          </button>
+          <button class="btn generate" onclick="goGenerate()">🎵 我也要生成</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================
+     Tab 2: 遇见声音图谱
+     ============================ -->
+<div class="view" id="view-cymatics">
+  <div class="cymatics-page">
+
+    <header class="cymatics-header">
+      <p class="cymatics-eyebrow">Hans Jenny · Cymatics · 1967</p>
+      <h1 class="cymatics-title">遇见<em>声音图谱</em></h1>
+      <p class="cymatics-sub">不同频率的声波使介质形成特定的驻波节线图案<br>频率越谐和，图案的对称性越高</p>
+    </header>
+
+    <!-- 432 vs 选中频率 主对比 -->
+    <div class="compare-hero">
+      <div class="hero-panel" id="panel-432">
+        <div class="hero-header">
+          <div class="hero-hz" id="hero-hz-left" style="color:#c8a84a">432 Hz</div>
+          <div class="hero-name" id="hero-name-left">自然调音 · 宇宙音</div>
+          <span class="hero-tag" id="hero-tag-left" style="background:rgba(200,168,74,0.12);color:#c8a84a">完整圆环 · 高对称</span>
+        </div>
+        <canvas class="chladni" id="c432" height="280"></canvas>
+      </div>
+      <div class="hero-panel" id="panel-440">
+        <div class="hero-header">
+          <div class="hero-hz" style="color:#7a9a82">440 Hz</div>
+          <div class="hero-name">标准调音（现代）</div>
+          <span class="hero-tag" style="background:rgba(122,154,130,0.12);color:#7a9a82">不规则节线 · 低对称</span>
+        </div>
+        <canvas class="chladni" id="c440" height="280"></canvas>
+      </div>
+    </div>
+
+    <!-- 频率选择 -->
+    <div class="freq-shelf" id="freq-shelf">
+      <button class="fq-btn" onclick="selectMain(174)">174 Hz</button>
+      <button class="fq-btn" onclick="selectMain(285)">285 Hz</button>
+      <button class="fq-btn" onclick="selectMain(396)">396 Hz</button>
+      <button class="fq-btn active" onclick="selectMain(432)">432 Hz</button>
+      <button class="fq-btn" onclick="selectMain(440)">440 Hz</button>
+      <button class="fq-btn" onclick="selectMain(528)">528 Hz</button>
+      <button class="fq-btn" onclick="selectMain(639)">639 Hz</button>
+      <button class="fq-btn" onclick="selectMain(741)">741 Hz</button>
+      <button class="fq-btn" onclick="selectMain(852)">852 Hz</button>
+      <button class="fq-btn" onclick="selectMain(963)">963 Hz</button>
+    </div>
+
+    <!-- 自定义 -->
+    <div class="custom-row">
+      <label>自定义频率</label>
+      <input type="range" id="cslider" min="50" max="1200" step="1" value="432" oninput="onSlider(this.value)">
+      <span class="custom-val" id="cval">432 Hz</span>
+    </div>
+
+    <!-- 当前频率详情 -->
+    <div class="info-panel" id="info-panel"></div>
+
+    <!-- 全频谱图谱网格 -->
+    <p class="grid-title-cy">索尔菲吉奥 · 全频谱图谱</p>
+    <div class="pattern-grid" id="pattern-grid"></div>
+
+  </div>
+</div>
+
+<!-- 分享 Toast 由 JS 动态创建 -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsmediatags/3.9.7/jsmediatags.min.js"></script>
+<script>
+// ========================
+// Tab 切换
+// ========================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  document.getElementById('view-' + name).classList.add('active');
+  if (name === 'cymatics' && !cymaticsInited) initCymatics();
+}
+
+// ========================
+// 星空
+// ========================
+(function(){
+  const c = document.getElementById('starfield'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight; stars = [];
+    for (let i = 0; i < 110; i++)
+      stars.push({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.2+0.2, a:Math.random()*0.45+0.08, s:Math.random()*0.0004+0.0001});
+  }
+  let t = 0;
+  function draw() {
+    ctx.clearRect(0,0,c.width,c.height);
+    const g = ctx.createLinearGradient(0,0,0,c.height);
+    g.addColorStop(0,'#040810'); g.addColorStop(0.5,'#060d14'); g.addColorStop(1,'#040d08');
+    ctx.fillStyle = g; ctx.fillRect(0,0,c.width,c.height);
+    t += 0.01;
+    stars.forEach(s => {
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = `rgba(220,235,210,${s.a*(0.6+0.4*Math.sin(t*s.s*1000))})`; ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  resize(); window.addEventListener('resize', resize); draw();
+})();
+
+// ========================
+// 日期
+// ========================
+function formatDate() {
+  const d = new Date();
+  const days = ['日','一','二','三','四','五','六'];
+  return `${d.getFullYear()} · ${String(d.getMonth()+1).padStart(2,'0')} · ${String(d.getDate()).padStart(2,'0')} · 星期${days[d.getDay()]}`;
+}
+document.getElementById('date-line').textContent = formatDate();
+document.getElementById('result-date').textContent = formatDate();
+
+// ========================
+// 状态
+// ========================
+let currentFile = null, currentResult = null, coverDataUrl = null;
+let songTitle = '', songArtist = '';
+
+// 播放器状态变量（Web Audio API 版，见下方 initAudioPlayer）
+let audioEl = null, playerRaf = null;
+
+function goGenerate() {
+  // 重置到上传状态
+  resetAll();
+  // 滚动到顶部
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function setStatus(msg) { document.getElementById('status').textContent = msg; }
+
+// ========================
+// 文件处理
+// ========================
+const drop = document.getElementById('upload-drop');
+const fileInput = document.getElementById('file-input');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); e.target.value=''; });
+
+async function handleFile(file) {
+  const ok = /\.(mp3|mp4|wav|flac|m4a|ogg|aac|wma|aiff|webm|mov)$/i.test(file.name) || file.type.startsWith('audio/') || file.type.startsWith('video/');
+  if (!ok) { setStatus('请上传音频或视频文件'); return; }
+  currentFile = file; coverDataUrl = null;
+  // 立即创建并存储 ObjectURL，不等分析完
+  if (window._audioObjUrl) URL.revokeObjectURL(window._audioObjUrl);
+  window._audioObjUrl = URL.createObjectURL(file);
+  songTitle = file.name.replace(/\.[^/.]+$/,'').replace(/[-_]/g,' ');
+  songArtist = '';
+  try { await readID3(file); } catch(e) {}
+  document.getElementById('preview-title').textContent = songTitle || '未知歌曲';
+  document.getElementById('preview-artist').textContent = songArtist || '未知艺术家';
+  document.getElementById('manual-title').value = songTitle || '';
+  document.getElementById('manual-artist').value = songArtist || '';
+  if (coverDataUrl) {
+    document.getElementById('cover-img').src = coverDataUrl;
+    document.getElementById('cover-img').style.display = 'block';
+    document.getElementById('cover-ph').style.display = 'none';
+  } else {
+    document.getElementById('cover-img').style.display = 'none';
+    document.getElementById('cover-ph').style.display = 'flex';
+  }
+  document.getElementById('song-preview').classList.add('show');
+  document.getElementById('manual-fields').style.display = 'block';
+  document.getElementById('analyze-btn').disabled = false;
+  setStatus('');
+}
+
+function readID3(file) {
+  return new Promise(resolve => {
+    if (typeof jsmediatags === 'undefined') { resolve(); return; }
+    jsmediatags.read(file, {
+      onSuccess: function(tag) {
+        const t = tag.tags;
+        if (t.title) songTitle = t.title;
+        if (t.artist) songArtist = t.artist;
+        if (t.picture) {
+          const pic = t.picture;
+          const mime = pic.format || 'image/jpeg';
+          const b64 = btoa(String.fromCharCode(...pic.data));
+          coverDataUrl = `data:${mime};base64,${b64}`;
+        }
+        resolve();
+      },
+      onError: function() { resolve(); }
+    });
+  });
+}
+
+function updatePreview() {
+  const t = document.getElementById('manual-title').value;
+  const a = document.getElementById('manual-artist').value;
+  if (t) songTitle = t;
+  if (a) songArtist = a;
+  document.getElementById('preview-title').textContent = songTitle || '未知歌曲';
+  document.getElementById('preview-artist').textContent = songArtist || '未知艺术家';
+}
+
+function removeFile() {
+  currentFile = null; coverDataUrl = null;
+  document.getElementById('song-preview').classList.remove('show');
+  document.getElementById('manual-fields').style.display = 'none';
+  document.getElementById('analyze-btn').disabled = true;
+  document.getElementById('cover-img').style.display = 'none';
+  document.getElementById('cover-ph').style.display = 'flex';
+  setStatus('');
+}
+
+async function startAnalysis() {
+  if (!currentFile) return;
+  songTitle = document.getElementById('manual-title').value || songTitle;
+  songArtist = document.getElementById('manual-artist').value || songArtist;
+  document.getElementById('upload-card').style.display = 'none';
+  document.getElementById('analyzing').classList.add('show');
+  try {
+    const result = await analyzeAudio(currentFile);
+    currentResult = result;
+    // 用分析得到的 AudioBuffer 转 WAV 给播放器，绕过格式兼容性
+    initAudioPlayer(result);
+    document.getElementById('analyzing').classList.remove('show');
+    renderResult(result);
+    initLike();
+  } catch(e) {
+    document.getElementById('analyzing').classList.remove('show');
+    document.getElementById('upload-card').style.display = '';
+    setStatus('分析失败：' + e.message);
+  }
+}
+
+function fmtTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+// ========================
+// 播放器 — 纯 Web Audio API，不依赖 <audio> 元素和任何 URL
+// ========================
+let _playCtx = null, _playSource = null, _playStartTime = 0, _playOffset = 0;
+let _playBuffer = null, _playDuration = 0, _isPlaying = false;
+
+function initAudioPlayer(result) {
+  stopPlayer();
+  _playBuffer = result._audioBuffer;
+  _playDuration = result.duration;
+  _playOffset = 0;
+  _isPlaying = false;
+  document.getElementById('play-btn').textContent = '▶';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('player-time').textContent = '0:00 / ' + fmtTime(_playDuration);
+}
+
+function stopPlayer() {
+  _isPlaying = false;
+  if (_playSource) { try { _playSource.stop(); } catch(e){} _playSource = null; }
+  if (_playCtx && _playCtx.state !== 'closed') { _playCtx.suspend(); }
+  if (playerRaf) { cancelAnimationFrame(playerRaf); playerRaf = null; }
+}
+
+function togglePlay() {
+  if (!_playBuffer) return;
+  if (_isPlaying) {
+    // 暂停：记录当前位置
+    _playOffset = (_playCtx.currentTime - _playStartTime + _playOffset) % _playDuration;
+    stopPlayer();
+    document.getElementById('play-btn').textContent = '▶';
+  } else {
+    // 播放
+    if (!_playCtx || _playCtx.state === 'closed') {
+      _playCtx = new AudioContext();
+    }
+    if (_playCtx.state === 'suspended') _playCtx.resume();
+    _playSource = _playCtx.createBufferSource();
+    _playSource.buffer = _playBuffer;
+    _playSource.connect(_playCtx.destination);
+    _playSource.start(0, _playOffset);
+    _playStartTime = _playCtx.currentTime - _playOffset;
+    _isPlaying = true;
+    document.getElementById('play-btn').textContent = '⏸';
+    _playSource.onended = () => {
+      if (_isPlaying) {
+        _isPlaying = false; _playOffset = 0;
+        document.getElementById('play-btn').textContent = '▶';
+        document.getElementById('progress-fill').style.width = '0%';
+        document.getElementById('player-time').textContent = '0:00 / ' + fmtTime(_playDuration);
+        if (playerRaf) { cancelAnimationFrame(playerRaf); playerRaf = null; }
+      }
+    };
+    playerRaf = requestAnimationFrame(tickPlayer);
+  }
+}
+
+function tickPlayer() {
+  if (!_isPlaying || !_playCtx) return;
+  const elapsed = _playCtx.currentTime - _playStartTime + _playOffset;
+  const pct = Math.min(100, (elapsed / _playDuration) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('player-time').textContent = fmtTime(elapsed) + ' / ' + fmtTime(_playDuration);
+  playerRaf = requestAnimationFrame(tickPlayer);
+}
+
+function seekAudio(e) {
+  if (!_playBuffer) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const newOffset = pct * _playDuration;
+  if (_isPlaying) {
+    try { _playSource.stop(); } catch(e){}
+    _playSource = _playCtx.createBufferSource();
+    _playSource.buffer = _playBuffer;
+    _playSource.connect(_playCtx.destination);
+    _playSource.start(0, newOffset);
+    _playStartTime = _playCtx.currentTime - newOffset;
+    _playOffset = newOffset;
+    _playSource.onended = () => {
+      if (_isPlaying) {
+        _isPlaying = false; _playOffset = 0;
+        document.getElementById('play-btn').textContent = '▶';
+        document.getElementById('progress-fill').style.width = '0%';
+        document.getElementById('player-time').textContent = '0:00 / ' + fmtTime(_playDuration);
+      }
+    };
+  } else {
+    _playOffset = newOffset;
+    const pctNow = pct * 100;
+    document.getElementById('progress-fill').style.width = pctNow + '%';
+    document.getElementById('player-time').textContent = fmtTime(newOffset) + ' / ' + fmtTime(_playDuration);
+  }
+}
+
+// ========================
+// 音频分析
+// ========================
+async function analyzeAudio(file) {
+  const arrBuf = await file.arrayBuffer();
+  const decCtx = new AudioContext();
+  let audioBuffer;
+  try { audioBuffer = await decCtx.decodeAudioData(arrBuf); }
+  catch(e) { await decCtx.close(); throw new Error('解码失败，请尝试其他格式'); }
+  await decCtx.close();
+  const sr = audioBuffer.sampleRate, duration = audioBuffer.duration;
+  const data = audioBuffer.getChannelData(0);
+  const fftSize = 8192, binCount = fftSize/2, binHz = sr/fftSize;
+  const accBins = new Float64Array(binCount);
+  const sampleFrames = Math.floor(5*sr);
+  const totalSamples = Math.min(data.length, Math.floor(30*sr));
+  const step = Math.floor(totalSamples/6);
+  let segCount = 0;
+  for (let offset = Math.floor(totalSamples*0.1); offset < totalSamples-sampleFrames; offset += step) {
+    const segLen = Math.min(sampleFrames, data.length-offset);
+    if (segLen < fftSize) break;
+    const offCtx = new OfflineAudioContext(1, segLen, sr);
+    const buf = offCtx.createBuffer(1, segLen, sr);
+    buf.getChannelData(0).set(data.slice(offset, offset+segLen));
+    const analyser = offCtx.createAnalyser();
+    analyser.fftSize = fftSize; analyser.smoothingTimeConstant = 0;
+    const src = offCtx.createBufferSource();
+    src.buffer = buf; src.connect(analyser); analyser.connect(offCtx.destination); src.start(0);
+    await offCtx.startRendering();
+    const arr = new Float32Array(binCount);
+    analyser.getFloatFrequencyData(arr);
+    for (let i = 0; i < binCount; i++) accBins[i] += Math.pow(10, arr[i]/20);
+    segCount++; if (segCount >= 6) break;
+  }
+  if (segCount > 0) for (let i = 0; i < binCount; i++) accBins[i] /= segCount;
+  function bandEnergy(lo, hi) {
+    const a = Math.max(1,Math.floor(lo/binHz)), b = Math.min(binCount-1,Math.ceil(hi/binHz));
+    let e = 0; for (let i = a; i <= b; i++) e += accBins[i]*accBins[i];
+    return e / Math.max(0.001, Math.log2(hi/lo));
+  }
+  const eS=bandEnergy(20,80), eB=bandEnergy(80,250), eL=bandEnergy(250,500);
+  const eM=bandEnergy(500,2000), eP=bandEnergy(2000,6000), eA=bandEnergy(6000,20000);
+  const eT = eS+eB+eL+eM+eP+eA || 1;
+  let cN=0, cD=0;
+  for (let i=1; i<binCount; i++) { const f=i*binHz; if(f>20000) break; const v=accBins[i]*accBins[i]; cN+=f*v; cD+=v; }
+  const centroid = cD>0 ? Math.round(cN/cD) : 1000;
+  const rawB = [(eS+eB)/eT, eL/eT, eM/eT, eP/eT, eA/eT];
+  const maxB = Math.max(...rawB) || 1;
+  const blk = Math.floor(sr*0.1); const rmsA = [];
+  for (let b=0; b<Math.floor(data.length/blk); b++) {
+    let r=0; for (let i=0; i<blk; i++) r+=data[b*blk+i]**2; rmsA.push(Math.sqrt(r/blk));
+  }
+  rmsA.sort((a,b)=>a-b);
+  const lo=rmsA[Math.floor(rmsA.length*0.05)]||0.001, hi=rmsA[Math.floor(rmsA.length*0.99)]||0.1;
+  const dynRange = Math.max(5,Math.min(35,Math.round(20*Math.log10(hi/lo))));
+  const aLo=Math.max(0,Math.floor(6000/binHz)), aHi=Math.min(binCount-1,Math.ceil(20000/binHz));
+  let aV=0; for (let i=aLo+1; i<=aHi; i++) aV+=Math.abs(accBins[i]-accBins[i-1]);
+  const airSmooth = Math.max(0,Math.min(1,1-aV/(aHi-aLo+1)*5));
+  const envStep = Math.floor(data.length/80); const envelope = [];
+  for (let i=0; i<80; i++) {
+    let r=0; const end=Math.min((i+1)*envStep,data.length);
+    for (let j=i*envStep; j<end; j++) r+=data[j]**2;
+    envelope.push(Math.sqrt(r/Math.max(1,end-i*envStep)));
+  }
+  return {
+    name: songTitle||file.name.replace(/\.[^/.]+$/,''),
+    duration, bpm: estimateBPM(data,sr), centroid,
+    dynamicRange: dynRange,
+    spectrum: {
+      subBass:eS/eT, bass:eB/eT, low:eL/eT, mid:eM/eT, presence:eP/eT, air:eA/eT, centroid,
+      radar: {
+        低频: Math.min(1,(eS+eB)/eT/maxB*0.85+0.15),
+        中低频: Math.min(1,eL/eT/maxB*0.85+0.15),
+        中频: Math.min(1,eM/eT/maxB*0.85+0.15),
+        中高频: Math.min(1,eP/eT/maxB*0.85+0.15),
+        高频: Math.min(1,eA/eT/maxB*0.85+0.15),
+        空间感: Math.min(1,airSmooth*0.7+0.2),
+      }
+    },
+    envelope,
+    _audioBuffer: audioBuffer, // 保留用于 WAV 转换
+    _sr: sr,
+  };
+}
+
+function estimateBPM(data, sr) {
+  const hop = Math.floor(sr*0.01); const env = [];
+  for (let i=0; i<data.length-hop; i+=hop) { let e=0; for (let j=0; j<hop; j++) e+=data[i+j]**2; env.push(Math.sqrt(e/hop)); }
+  const diff = []; for (let i=1; i<env.length; i++) diff.push(Math.max(0,env[i]-env[i-1]));
+  const fps=sr/hop, minL=Math.floor(fps*60/200), maxL=Math.floor(fps*60/40);
+  let bL=Math.floor(fps*60/120), bC=-1;
+  for (let lag=minL; lag<=maxL; lag++) {
+    let c=0; const n=Math.min(diff.length-lag,800);
+    for (let i=0; i<n; i++) c+=diff[i]*diff[i+lag]; c/=n;
+    if (c>bC) { bC=c; bL=lag; }
+  }
+  return Math.max(50,Math.min(200,Math.round(fps*60/bL)));
+}
+
+// ========================
+// 渲染结果
+// ========================
+function generateTags(result) {
+  const r=result.spectrum.radar, bpm=result.bpm, dyn=result.dynamicRange;
+  const tags=[];
+  const low=(r.低频+r.中低频)/2, mid=r.中频, high=(r.中高频+r.高频)/2;
+  if(low>0.6) tags.push({text:'根基型',type:'primary'});
+  if(mid>0.6) tags.push({text:'心声型',type:'primary'});
+  if(high>0.6) tags.push({text:'天顶型',type:'sky'});
+  if(r.空间感>0.6) tags.push({text:'空间感强',type:'sky'});
+  if(bpm<75) tags.push({text:'沉静',type:''});
+  else if(bpm<105) tags.push({text:'舒缓',type:''});
+  else if(bpm<135) tags.push({text:'律动',type:''});
+  else tags.push({text:'激活',type:'primary'});
+  if(dyn>22) tags.push({text:'情绪起伏',type:''});
+  else if(dyn<12) tags.push({text:'平稳内敛',type:''});
+  let mainType='探索型';
+  if(low>0.55&&mid<0.45) mainType='根基·守望';
+  else if(mid>0.55) mainType='心轮·感知';
+  else if(high>0.55) mainType='天顶·洞见';
+  else if(bpm>120) mainType='律动·激活';
+  else if(bpm<80&&dyn<15) mainType='静水·流深';
+  return {tags, mainType};
+}
+
+function renderResult(result) {
+  const {tags, mainType} = generateTags(result);
+  document.getElementById('result-title').textContent = songTitle || '未知歌曲';
+  document.getElementById('result-artist').textContent = songArtist || '未知艺术家';
+  document.getElementById('result-badge').textContent = mainType;
+
+  // 显示播放器
+  document.getElementById('player-song-name').textContent = (songTitle || '未知歌曲') + (songArtist ? ' — ' + songArtist : '');
+  document.getElementById('mini-player').classList.add('show');
+  document.getElementById('play-btn').textContent = '▶';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('player-time').textContent = '0:00 / 0:00';
+  if (coverDataUrl) {
+    document.getElementById('result-cover-img').src = coverDataUrl;
+    document.getElementById('result-cover-img').style.display = 'block';
+    document.getElementById('result-cover-ph').style.display = 'none';
+  }
+  document.getElementById('m-bpm').textContent = result.bpm;
+  document.getElementById('m-centroid').textContent = result.centroid>1000?(result.centroid/1000).toFixed(1)+'k':result.centroid+'Hz';
+  document.getElementById('m-dynamic').textContent = result.dynamicRange+'dB';
+
+  const rc = document.getElementById('radar'); rc.width=200; rc.height=200;
+  drawRadar(rc, result.spectrum.radar);
+
+  // 圆形波形
+  drawCircularWaveform(document.getElementById('circ-wave'), result.envelope, result.spectrum.radar);
+
+  // 频率条
+  const s = result.spectrum;
+  const fBars = [
+    {label:'次低频',val:s.subBass+s.bass,color:'#c8a84a'},
+    {label:'低中频',val:s.low,color:'#4a8a5a'},
+    {label:'中频',val:s.mid,color:'#6a9ab8'},
+    {label:'高频',val:s.presence+s.air,color:'#8899aa'},
+  ];
+  const maxF = Math.max(...fBars.map(b=>b.val),0.001);
+  document.getElementById('freq-bars').innerHTML = fBars.map(b => `
+    <div class="freq-bar-row">
+      <span class="freq-bar-label">${b.label}</span>
+      <div class="freq-bar-track"><div class="freq-bar-fill" style="width:${Math.round(b.val/maxF*100)}%;background:${b.color}"></div></div>
+      <span class="freq-bar-val">${Math.round(b.val/maxF*100)}%</span>
+    </div>`).join('');
+
+  document.getElementById('tags').innerHTML = tags.map(t => `<span class="tag ${t.type}">${t.text}</span>`).join('');
+  renderRecs(result);
+  document.getElementById('result').classList.add('show');
+
+  // 立即渲染本地洞见，不等 AI
+  const localIns = localInsights(result, mainType);
+  renderInsights(localIns);
+
+  // 尝试 AI 洞见，5秒超时，成功则更新
+  Promise.race([
+    generateInsights(result, mainType),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
+  ]).then(ins => {
+    if (ins && ins.state) renderInsights(ins);
+  }).catch(() => { /* 超时或失败，保留本地洞见 */ });
+}
+
+function renderInsights(ins) {
+  document.getElementById('insights').innerHTML = `
+    <div class="insight-block"><h4>你现在的状态</h4><p>${ins.state}</p></div>
+    <div class="insight-block sky"><h4>声音在告诉你</h4><p>${ins.signal}</p></div>
+    <div class="insight-block moss"><h4>顺应的方向</h4><p>${ins.direction}</p></div>`;
+}
+
+// ========================
+// 圆形波形
+// ========================
+function drawCircularWaveform(canvas, envelope, radar) {
+  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const cx = W/2, cy = H/2;
+  const baseR = W * 0.28;
+  const maxAmp = W * 0.18;
+  const n = envelope.length;
+  const max = Math.max(...envelope) || 1;
+
+  // 底圈
+  ctx.beginPath();
+  ctx.arc(cx, cy, baseR, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 0.5;
+  ctx.stroke();
+
+  // 辐射波形
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) {
+    const idx = i % n;
+    const angle = (i/n) * Math.PI*2 - Math.PI/2;
+    const amp = (envelope[idx]/max) * maxAmp;
+    const r = baseR + amp;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+
+  // 渐变填充
+  const grad = ctx.createRadialGradient(cx,cy,baseR*0.3, cx,cy,baseR+maxAmp);
+  grad.addColorStop(0, 'rgba(200,168,74,0.0)');
+  grad.addColorStop(0.5,'rgba(200,168,74,0.12)');
+  grad.addColorStop(1, 'rgba(106,154,184,0.25)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // 描边
+  const strokeGrad = ctx.createLinearGradient(0,0,W,H);
+  strokeGrad.addColorStop(0,'rgba(200,168,74,0.8)');
+  strokeGrad.addColorStop(0.5,'rgba(106,154,184,0.6)');
+  strokeGrad.addColorStop(1,'rgba(74,122,82,0.8)');
+  ctx.strokeStyle = strokeGrad;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // 中心点
+  ctx.beginPath();
+  ctx.arc(cx,cy,3,0,Math.PI*2);
+  ctx.fillStyle = 'rgba(200,168,74,0.6)';
+  ctx.fill();
+
+  // 辐射线（轻微）
+  for (let i=0; i<6; i++) {
+    const angle = (i/6)*Math.PI*2 - Math.PI/2;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.lineTo(cx + (baseR-4)*Math.cos(angle), cy + (baseR-4)*Math.sin(angle));
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 0.5;
+    ctx.stroke();
+  }
+}
+
+// ========================
+// 雷达图
+// ========================
+function drawRadar(canvas, data) {
+  const ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height, cx=W/2, cy=H/2, R=W*0.38;
+  ctx.clearRect(0,0,W,H);
+  const keys=Object.keys(data), n=keys.length;
+  const angles=keys.map((_,i)=>-Math.PI/2+(2*Math.PI*i/n));
+  for(let ring=1;ring<=4;ring++){
+    const r=R*ring/4; ctx.beginPath();
+    angles.forEach((a,i)=>{const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.closePath();ctx.strokeStyle=`rgba(255,255,255,${ring===4?0.1:0.05})`;ctx.lineWidth=0.5;ctx.stroke();
+  }
+  angles.forEach(a=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.lineWidth=0.5;ctx.stroke();});
+  ctx.beginPath();
+  angles.forEach((a,i)=>{const v=data[keys[i]],r=R*v,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+  ctx.closePath();
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);
+  g.addColorStop(0,'rgba(200,168,74,0.3)');g.addColorStop(1,'rgba(200,168,74,0.05)');
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(200,168,74,0.7)';ctx.lineWidth=1.5;ctx.stroke();
+  angles.forEach((a,i)=>{const v=data[keys[i]],r=R*v,x=cx+r*Math.cos(a),y=cy+r*Math.sin(a);ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fillStyle='#c8a84a';ctx.fill();});
+  ctx.font='10px Noto Serif SC,serif';ctx.fillStyle='rgba(180,200,180,0.55)';ctx.textAlign='center';
+  angles.forEach((a,i)=>{const lr=R+16,x=cx+lr*Math.cos(a),y=cy+lr*Math.sin(a);ctx.fillText(keys[i],x,y+3);});
+}
+
+// ========================
+// AI洞见
+// ========================
+async function generateInsights(result, mainType) {
+  const s = result.spectrum;
+  const fBars = {次低频:s.subBass+s.bass, 低中频:s.low, 中频:s.mid, 高频:s.presence+s.air};
+  const maxF = Math.max(...Object.values(fBars),0.001);
+  const fp = {}; for (const k in fBars) fp[k] = Math.round(fBars[k]/maxF*100);
+  const prompt = `你是一个融合中医、藏医、声音疗愈的分析师，用诗意而不失准确的语言解读一个人通过音乐呈现的内在状态。
+
+今天这个人选择聆听的是：「${songTitle||'未知歌曲'}」${songArtist?'— '+songArtist:''}
+
+声音数据：
+- 主类型：${mainType}
+- BPM：${result.bpm}，频率重心：${result.centroid}Hz，动态范围：${result.dynamicRange}dB
+- 次低频：${fp.次低频}%，低中频：${fp.低中频}%，中频：${fp.中频}%，高频：${fp.高频}%
+- 空间感：${Math.round(result.spectrum.radar.空间感*100)}%
+
+请从三个角度各写一段洞见（每段2-3句，温柔有深度，不做诊断只做镜子，可以结合歌曲名字带来的联想）：
+1.【你现在的状态】
+2.【声音在告诉你】
+3.【顺应的方向】
+
+只输出JSON，不要代码块：{"state":"...","signal":"...","direction":"..."}`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await resp.json();
+    const text = data.content[0].text.replace(/```json|```/g,'').trim();
+    return JSON.parse(text);
+  } catch(e) {
+    return localInsights(result, mainType);
+  }
+}
+
+function localInsights(result, mainType) {
+  const bpm=result.bpm, s=result.spectrum;
+  const fB={low:s.subBass+s.bass, mid:s.low+s.mid, high:s.presence+s.air};
+  const mF=Math.max(...Object.values(fB),0.001);
+  const lowD=fB.low/mF>0.7, highD=fB.high/mF>0.5;
+  return {
+    state: bpm<80?'你的音乐选择显示一种向内的力量，当下正在某种沉淀之中，不急于表达，更多是在聆听。':bpm>120?'节奏的律动里有一种渴望被激活的能量，身体在音乐里寻找出口与共振。':'你的音乐处于一种平衡的流动里，像溪水找到了自己的河道。',
+    signal: lowD?'你的选择大量停留在低频，这是根基的频率，身体在呼唤更多的安全与滋养。':highD?'高频的偏好指向对清晰、空旷的渴望，想要看得更远，感受得更轻盈。':'频率分布相对均衡，内在有寻找整体和谐的倾向。',
+    direction: bpm<90&&!highD?'此刻适合低频的自然声音——溪流、雨声、大地的低鸣，赤足踩在土地上。':highD?'清晨的森林，鸟鸣的高频与山谷回响，是你此刻最天然的声音场域。':'颂钵的泛音或许是你现在最好的伴侣，不强迫，只是陪伴。',
+  };
+}
+
+// ========================
+// 推荐
+// ========================
+const recDB = {
+  root:[
+    {icon:'🔔',title:'西藏颂钵疗愈 · 根轮396Hz',desc:'深沉低频，建立安全感与接地气息',tag:'根轮',url:'https://www.bilibili.com/video/BV1GJ411x7h7'},
+    {icon:'🌿',title:'森林雨声 · 大地低频',desc:'自然雨声与土地共振，舒曼共振7.83Hz',tag:'接地',url:'https://www.bilibili.com/'},
+    {icon:'🎵',title:'432Hz颂钵冥想',desc:'自然调音，全身共鸣',tag:'432Hz',url:'https://music.163.com/'},
+  ],
+  heart:[
+    {icon:'💚',title:'心轮疗愈 · 528Hz爱的频率',desc:'心脏电磁场共振，情感流动',tag:'心轮',url:'https://www.bilibili.com/'},
+    {icon:'🌊',title:'溪流声 · 情绪流动引导',desc:'流动水声帮助情绪松动',tag:'流动',url:'https://www.bilibili.com/'},
+    {icon:'🎶',title:'印度坦布拉琴冥想',desc:'持续音，泛音丰富，深度放松',tag:'中频',url:'https://music.163.com/'},
+  ],
+  crown:[
+    {icon:'✨',title:'顶轮激活 · 963Hz',desc:'松果体共振，宇宙意识连接',tag:'顶轮',url:'https://www.bilibili.com/'},
+    {icon:'🌌',title:'空灵音乐 · 意识扩展',desc:'空旷高频，突破日常思维边界',tag:'空间',url:'https://www.bilibili.com/'},
+    {icon:'🔔',title:'颂钵高频泛音',desc:'高次谐波，印堂天目开启',tag:'963Hz',url:'https://music.163.com/'},
+  ],
+  active:[
+    {icon:'🥁',title:'非洲鼓节奏 · 身体激活',desc:'律动节拍帮助能量在体内流动',tag:'律动',url:'https://music.163.com/'},
+    {icon:'🌅',title:'Alpha波音乐 · 专注清醒',desc:'8-12Hz脑波引导，清醒而放松',tag:'Alpha',url:'https://www.bilibili.com/'},
+    {icon:'🎵',title:'528Hz活力版',desc:'528Hz结合律动节拍',tag:'528Hz',url:'https://www.bilibili.com/'},
+  ],
+  balance:[
+    {icon:'🔔',title:'七脉轮全频疗愈',desc:'从根轮到顶轮，完整频率扫描',tag:'全脉轮',url:'https://www.bilibili.com/'},
+    {icon:'🌿',title:'清晨森林环境音',desc:'完整自然声音生态，修复神经系统',tag:'全频',url:'https://www.bilibili.com/'},
+    {icon:'🎵',title:'双耳节拍 · Theta波',desc:'4-8Hz差频引导，深度内观',tag:'Theta',url:'https://www.bilibili.com/'},
+  ],
+};
+
+function renderRecs(result) {
+  const s=result.spectrum, bpm=result.bpm;
+  const fB={low:s.subBass+s.bass, mid:s.low+s.mid, high:s.presence+s.air};
+  const mF=Math.max(...Object.values(fB),0.001);
+  let key='balance';
+  if(bpm>120) key='active';
+  else if(fB.low/mF>0.65&&fB.high/mF<0.3) key='root';
+  else if(fB.mid/mF>0.65) key='heart';
+  else if(fB.high/mF>0.55) key='crown';
+  document.getElementById('rec-list').innerHTML = recDB[key].map(r=>`
+    <a class="rec-card" href="${r.url}" target="_blank" rel="noopener">
+      <div class="rec-icon">${r.icon}</div>
+      <div class="rec-body">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;">
+          <span class="rec-title">${r.title}</span>
+          <span class="rec-tag">${r.tag}</span>
+        </div>
+        <p class="rec-desc">${r.desc}</p>
+      </div>
+      <span style="color:var(--text3);font-size:14px;flex-shrink:0;">›</span>
+    </a>`).join('');
+}
+
+// ========================
+// 喜欢
+// ========================
+function getLikeKey(){return 'like_'+(songTitle||'unknown').slice(0,20);}
+function initLike(){
+  const key=getLikeKey();
+  const liked=localStorage.getItem(key+'_liked')==='1';
+  const count=parseInt(localStorage.getItem(key+'_count')||'0');
+  updateLikeBtn(liked,count);
+}
+function toggleLike(){
+  const key=getLikeKey();
+  const liked=localStorage.getItem(key+'_liked')==='1';
+  const count=parseInt(localStorage.getItem(key+'_count')||'0');
+  if(liked){
+    localStorage.setItem(key+'_liked','0');
+    localStorage.setItem(key+'_count',Math.max(0,count-1));
+    updateLikeBtn(false,Math.max(0,count-1));
+  }else{
+    localStorage.setItem(key+'_liked','1');
+    localStorage.setItem(key+'_count',count+1);
+    updateLikeBtn(true,count+1);
+  }
+}
+function updateLikeBtn(liked,count){
+  document.getElementById('like-icon').textContent=liked?'❤️':'🤍';
+  document.getElementById('like-count').textContent=count>0?count:'';
+  document.getElementById('like-btn').classList.toggle('liked',liked);
+}
+
+// ========================
+// 分享链接（含 AI 摘要）
+// ========================
+let shareToast = null;
+
+function showToast(msg, duration=2800) {
+  let t = document.getElementById('share-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'share-toast';
+    t.style.cssText = `
+      position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+      background:rgba(10,20,14,0.95);border:1px solid rgba(200,168,74,0.3);
+      color:#c8a84a;font-family:'DM Mono',monospace;font-size:12px;
+      padding:10px 20px;border-radius:20px;z-index:999;
+      transition:all 0.3s;opacity:0;white-space:nowrap;
+      backdrop-filter:blur(8px);
+    `;
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  requestAnimationFrame(() => {
+    t.style.opacity = '1'; t.style.transform = 'translateX(-50%) translateY(0)';
+  });
+  clearTimeout(shareToast);
+  shareToast = setTimeout(() => {
+    t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(20px)';
+  }, duration);
+}
+
+async function shareCard() {
+  if (!currentResult) return;
+  const result = currentResult;
+  const { mainType, tags } = generateTags(result);
+  const tagStr = tags.map(t => t.text).join(' · ');
+
+  // 处理 URL：about:srcdoc 是预览环境，提示占位
+  let pageUrl = window.location.href;
+  if (!pageUrl || pageUrl.startsWith('about:') || pageUrl.startsWith('blob:')) {
+    pageUrl = '（部署后此处为页面链接）';
+  }
+
+  const summary = buildLocalSummary(result, mainType, tagStr, pageUrl);
+  doShare(summary, pageUrl);
+
+  // 异步 AI 摘要备用
+  generateShareSummary(result, mainType).then(ai => {
+    if (ai) window._lastShareSummary = ai;
+  });
+}
+
+function buildLocalSummary(result, mainType, tagStr, pageUrl) {
+  const bpm = result.bpm, dyn = result.dynamicRange;
+  const centroid = result.centroid > 1000
+    ? (result.centroid / 1000).toFixed(1) + 'kHz'
+    : result.centroid + 'Hz';
+  const s = result.spectrum;
+  const fB = {low: s.subBass+s.bass, mid: s.low+s.mid, high: s.presence+s.air};
+  const dom = Object.entries(fB).sort((a,b)=>b[1]-a[1])[0][0];
+  const domMap = {low:'低频共鸣', mid:'中频心声', high:'高频天顶'};
+
+  const isRealUrl = pageUrl && !pageUrl.startsWith('（');
+
+  return `🎵 「${songTitle||'未知歌曲'}」${songArtist ? ' — ' + songArtist : ''}
+
+我用「听见自己」分析了今天最想听的歌——
+▸ 声音类型：${mainType}
+▸ 节奏：${bpm} BPM · 频率重心：${centroid} · 动态范围：${dyn} dB
+▸ 主导频率：${domMap[dom]}${tagStr ? '\n▸ 标签：' + tagStr : ''}
+
+声音是你内心的镜子。你也来听听自己的声音 → ${isRealUrl ? pageUrl : '部署后此处为页面链接'}`;
+}
+
+async function generateShareSummary(result, mainType) {
+  const s = result.spectrum;
+  const prompt = `用一句诗意的中文（30字以内）描述：一个人今天选择听「${songTitle||'这首歌'}」，声音类型是「${mainType}」，节奏${result.bpm}BPM。只输出这一句话，不要其他内容。`;
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:100,messages:[{role:'user',content:prompt}]})
+    });
+    const data = await resp.json();
+    return data.content[0].text.trim();
+  } catch(e) { return null; }
+}
+
+async function doShare(text, pageUrl) {
+  const isRealUrl = pageUrl && !pageUrl.startsWith('（') && !pageUrl.startsWith('about:') && !pageUrl.startsWith('blob:');
+
+  if (isRealUrl && navigator.share) {
+    try {
+      await navigator.share({
+        title: `听见自己 · ${songTitle || '声音图谱'}`,
+        text: text,
+        url: pageUrl,
+      });
+      return;
+    } catch(e) {
+      if (e.name === 'AbortError') return;
+    }
+  }
+  // 复制到剪贴板
+  const copyText = isRealUrl ? text : text; // URL 已内嵌在 text 里
+  try {
+    await navigator.clipboard.writeText(copyText);
+    showToast('已复制分享内容 ✓');
+  } catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = copyText;
+    ta.style.cssText = 'position:fixed;opacity:0;';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('已复制分享内容 ✓'); } catch(e2) { showToast('请手动复制内容'); }
+    document.body.removeChild(ta);
+  }
+}
+function resetAll(){
+  currentFile=null;currentResult=null;coverDataUrl=null;songTitle='';songArtist='';
+  stopPlayer();
+  _playBuffer=null; _playOffset=0; _isPlaying=false;
+  if (window._audioObjUrl) { URL.revokeObjectURL(window._audioObjUrl); window._audioObjUrl=null; }
+  document.getElementById('mini-player').classList.remove('show');
+  document.getElementById('upload-card').style.display='';
+  document.getElementById('result').classList.remove('show');
+  document.getElementById('song-preview').classList.remove('show');
+  document.getElementById('manual-fields').style.display='none';
+  document.getElementById('analyze-btn').disabled=true;
+  document.getElementById('cover-img').style.display='none';
+  document.getElementById('cover-ph').style.display='flex';
+  document.getElementById('manual-title').value='';
+  document.getElementById('manual-artist').value='';
+  setStatus('');
+}
+
+// ========================
+// ====== 声音图谱 =========
+// ========================
+let cymaticsInited = false;
+let currentFreq = 432;
+
+const freqMeta = {
+  174:{name:'基础安全感',chakra:'根轮',organ:'肾上腺·骨骼',body:'镇痛·安全',color:'#e87060',symmetry:72,m:1,n:2,phase:0.12},
+  285:{name:'组织修复',chakra:'根轮',organ:'皮肤·肌肉',body:'细胞再生',color:'#e89050',symmetry:68,m:1,n:3,phase:0.08},
+  396:{name:'释放恐惧',chakra:'根轮·脐轮',organ:'肾·膀胱',body:'清理恐惧',color:'#e8a840',symmetry:74,m:2,n:3,phase:0.15},
+  432:{name:'自然调音',chakra:'全脉轮',organ:'心脏·全身',body:'全身和谐',color:'#c8a84a',symmetry:96,m:2,n:2,phase:0.0},
+  440:{name:'标准调音',chakra:'—',organ:'—',body:'现代工业标准',color:'#7a9a82',symmetry:42,m:2,n:2,phase:0.37},
+  528:{name:'DNA修复',chakra:'心轮',organ:'心脏·胸腺',body:'爱的频率',color:'#60c880',symmetry:88,m:2,n:3,phase:0.05},
+  639:{name:'关系连接',chakra:'喉轮',organ:'甲状腺·喉',body:'沟通表达',color:'#40b8b0',symmetry:80,m:3,n:3,phase:0.1},
+  741:{name:'意识清醒',chakra:'眉心轮',organ:'肝·眼',body:'净化扩展',color:'#60a0e8',symmetry:76,m:3,n:4,phase:0.18},
+  852:{name:'直觉回归',chakra:'眉心轮·顶轮',organ:'脑垂体·松果体',body:'印堂·天目',color:'#8880e8',symmetry:84,m:3,n:4,phase:0.06},
+  963:{name:'宇宙连接',chakra:'顶轮',organ:'松果体',body:'神圣意识',color:'#b060d8',symmetry:92,m:4,n:4,phase:0.02},
+};
+
+function getConfig(freq){
+  if(freqMeta[freq]) return freqMeta[freq];
+  const ratio=freq/432;
+  const m=Math.max(1,Math.round(ratio*2));
+  const n=Math.max(1,Math.round(ratio*2.5));
+  const sym=Math.round(50+40*Math.abs(Math.sin(freq*0.017)));
+  return{name:'自定义',chakra:'—',organ:'—',body:'—',color:'#c8a84a',symmetry:sym,m,n,phase:(freq%1)*0.3};
+}
+
+function drawChladni(canvas, freq){
+  const cfg=getConfig(freq);
+  const W=canvas.offsetWidth||280, H=parseInt(canvas.getAttribute('height'))||280;
+  canvas.width=W*(window.devicePixelRatio||1);
+  canvas.height=H*(window.devicePixelRatio||1);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(window.devicePixelRatio||1, window.devicePixelRatio||1);
+  const color=cfg.color, m=cfg.m, n=cfg.n, phase=cfg.phase;
+  ctx.fillStyle='#040810'; ctx.fillRect(0,0,W,H);
+  const imageData=ctx.createImageData(W,H);
+  const data=imageData.data;
+  const r=hexToRgb(color);
+  for(let py=0;py<H;py++){
+    for(let px=0;px<W;px++){
+      const x=(px/W)*2-1, y=(py/H)*2-1;
+      let val=0;
+      if(freq===432){
+        const r2=Math.sqrt(x*x+y*y), theta=Math.atan2(y,x);
+        val=Math.cos(m*Math.PI*r2)*Math.cos(n*Math.PI*r2*0.618)+0.3*Math.cos(6*theta)*Math.exp(-r2*1.5);
+        val+=Math.exp(-Math.pow((r2-0.45)*8,2))*1.2+Math.exp(-Math.pow((r2-0.75)*10,2))*0.6;
+      }else if(freq===440){
+        val=Math.cos(m*Math.PI*x+phase*2)*Math.cos(n*Math.PI*y)
+           -Math.cos(n*Math.PI*x)*Math.cos(m*Math.PI*y+phase*1.7)
+           +0.4*Math.sin((m+0.37)*Math.PI*x)*Math.cos((n+0.23)*Math.PI*y);
+      }else{
+        val=Math.cos(m*Math.PI*x)*Math.cos(n*Math.PI*y)-Math.cos(n*Math.PI*x)*Math.cos(m*Math.PI*y);
+        const r2=x*x+y*y; if(r2>1) val=0; else val*=(1-r2*0.3);
+      }
+      const threshold=0.12, dist=Math.abs(val);
+      let intensity=0;
+      if(dist<threshold){intensity=1-dist/threshold;intensity=Math.pow(intensity,1.5);}
+      if(freq!==432&&(x*x+y*y)>0.98) intensity=0;
+      const idx=(py*W+px)*4;
+      data[idx]=Math.round(r.r*intensity*0.85+4);
+      data[idx+1]=Math.round(r.g*intensity*0.85+8);
+      data[idx+2]=Math.round(r.b*intensity*0.85+16);
+      data[idx+3]=255;
+    }
+  }
+  ctx.putImageData(imageData,0,0);
+  const grad=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.min(W,H)*0.5);
+  grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(4,8,16,0.6)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+  ctx.font='500 11px DM Mono,monospace';ctx.fillStyle=hexAlpha(color,0.5);ctx.textAlign='center';
+  ctx.fillText(freq+' Hz',W/2,H-10);
+}
+
+function selectMain(f){
+  currentFreq=f;
+  document.getElementById('cslider').value=f;
+  document.getElementById('cval').textContent=f+' Hz';
+  document.querySelectorAll('.fq-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===f+' Hz'));
+  redrawHero();updateInfo();updateGrid();
+}
+
+function onSlider(v){
+  currentFreq=parseInt(v);
+  document.getElementById('cval').textContent=v+' Hz';
+  document.querySelectorAll('.fq-btn').forEach(b=>b.classList.remove('active'));
+  redrawHero();updateInfo();
+}
+
+function getSymmetryLabel(s){
+  if(s>=90) return '完整圆环 · 极高对称';
+  if(s>=80) return '规则几何 · 高对称';
+  if(s>=70) return '基本对称 · 中等';
+  if(s>=55) return '部分对称 · 偏低';
+  return '不规则节线 · 低对称';
+}
+
+function redrawHero(){
+  const c1=document.getElementById('c432');
+  const cfg=getConfig(currentFreq);
+  document.getElementById('hero-hz-left').textContent=currentFreq+' Hz';
+  document.getElementById('hero-hz-left').style.color=cfg.color;
+  document.getElementById('hero-name-left').textContent=cfg.name;
+  const tag=document.getElementById('hero-tag-left');
+  tag.style.background=hexAlpha(cfg.color,0.12);tag.style.color=cfg.color;
+  tag.textContent=getSymmetryLabel(cfg.symmetry);
+  drawChladni(c1,currentFreq);
+  drawChladni(document.getElementById('c440'),440);
+}
+
+function updateInfo(){
+  const cfg=getConfig(currentFreq);
+  const sym=cfg.symmetry;
+  document.getElementById('info-panel').innerHTML=`
+    <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:12px;">
+      <span style="font-family:'DM Mono',monospace;font-size:24px;font-weight:500;color:${cfg.color}">${currentFreq} Hz</span>
+      <span style="font-size:13px;color:var(--text2)">${cfg.name}</span>
+    </div>
+    <div class="info-row">
+      <div class="info-block-cy"><div class="info-block-label">脉轮对应</div><div class="info-block-val">${cfg.chakra}</div></div>
+      <div class="info-block-cy"><div class="info-block-label">脏腑/器官</div><div class="info-block-val">${cfg.organ}</div></div>
+      <div class="info-block-cy"><div class="info-block-label">身体层面</div><div class="info-block-val">${cfg.body}</div></div>
+      <div class="info-block-cy"><div class="info-block-label">图形特征</div><div class="info-block-val">${getSymmetryLabel(sym)}</div></div>
+    </div>
+    <div class="symmetry-bar" style="margin-top:14px;">
+      <span class="sym-label">对称度</span>
+      <div class="sym-track"><div class="sym-fill" style="width:${sym}%;background:${cfg.color}"></div></div>
+      <span class="sym-val" style="color:${cfg.color}">${sym}%</span>
+    </div>
+    <div class="symmetry-bar">
+      <span class="sym-label">与432Hz差</span>
+      <div class="sym-track"><div class="sym-fill" style="width:${Math.round(100-Math.abs(currentFreq-432)/432*100)}%;background:var(--text3)"></div></div>
+      <span class="sym-val" style="color:var(--text2)">${Math.abs(currentFreq-432).toFixed(1)}</span>
+    </div>`;
+}
+
+const gridFreqs=[174,285,396,432,440,528,639,741,852,963];
+function updateGrid(){
+  const grid=document.getElementById('pattern-grid');
+  grid.innerHTML='';
+  gridFreqs.forEach(f=>{
+    const cfg=getConfig(f);
+    const cell=document.createElement('div');
+    cell.className='pattern-cell'+(f===currentFreq?' selected':'');
+    cell.onclick=()=>selectMain(f);
+    const cv=document.createElement('canvas');cv.height=150;
+    cell.innerHTML=`<div class="cell-label"><span class="cell-hz" style="color:${cfg.color}">${f} Hz</span><span class="cell-name">${cfg.name}</span></div>`;
+    cell.insertBefore(cv,cell.firstChild);
+    grid.appendChild(cell);
+    setTimeout(()=>drawChladni(cv,f),50);
+  });
+}
+
+function hexToRgb(hex){return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)};}
+function hexAlpha(hex,alpha){const{r,g,b}=hexToRgb(hex);return `rgba(${r},${g},${b},${alpha})`;}
+
+function initCymatics(){
+  cymaticsInited=true;
+  redrawHero();updateInfo();updateGrid();
+}
+
+window.addEventListener('resize',()=>{
+  if(cymaticsInited){redrawHero();updateGrid();}
+});
+</script>
+</body>
+</html>
